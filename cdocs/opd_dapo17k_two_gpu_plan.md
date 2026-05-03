@@ -1,4 +1,4 @@
-# DAPO-17K 两卡 OPD 计划
+# DAPO-17K OPD 计划
 
 ## 目标
 
@@ -45,14 +45,30 @@ distillation.distillation_loss.loss_max_clamp=10.0
 distillation.distillation_loss.log_prob_min_clamp=-10.0
 ```
 
-两卡资源切分：
+资源切分：
 
 ```text
-trainer.n_gpus_per_node=1
-distillation.n_gpus_per_node=1
+trainer.n_gpus_per_node=STUDENT_WORLD_SIZE
+distillation.n_gpus_per_node=TEACHER_WORLD_SIZE
 trainer.nnodes=1
 distillation.nnodes=1
 ```
+
+当前脚本默认两卡：
+
+```text
+STUDENT_WORLD_SIZE=1
+TEACHER_WORLD_SIZE=1
+```
+
+三卡建议先用 2 张学生卡、1 张教师卡：
+
+```text
+STUDENT_WORLD_SIZE=2
+TEACHER_WORLD_SIZE=1
+```
+
+verl 会在 `CUDA_VISIBLE_DEVICES` 给出的可见 GPU 集合内做 placement。脚本会检查可见 GPU 数量是否至少等于 `STUDENT_WORLD_SIZE + TEACHER_WORLD_SIZE`，但不保证物理拓扑最优。
 
 长度：
 
@@ -240,4 +256,3 @@ PY
 - 新增两卡 OPD 启动脚本。
 - 新增或最小 patch 截断样本 response mask 逻辑。
 - smoke 后把实际命令、日志指标和问题同步到 `cdocs/STATE.md`。
-

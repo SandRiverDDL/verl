@@ -138,6 +138,8 @@ gt2048: 0
 - 当前启动脚本：
   - `examples/on_policy_distillation_trainer/run_qwen25_math_opd.sh`
   - 物理 GPU 2/3 用法：`CUDA_VISIBLE_DEVICES=2,3 bash examples/on_policy_distillation_trainer/run_qwen25_math_opd.sh DATA_ROOT=data/opd_mix/candidate1_dapo4_1k`
+  - 三卡用法：`CUDA_VISIBLE_DEVICES=0,2,7 bash examples/on_policy_distillation_trainer/run_qwen25_math_opd.sh STUDENT_WORLD_SIZE=2 TEACHER_WORLD_SIZE=1 DATA_ROOT=data/opd_mix/candidate1_dapo4_1k`
+  - 脚本会检查 `CUDA_VISIBLE_DEVICES` 数量是否至少等于 `STUDENT_WORLD_SIZE + TEACHER_WORLD_SIZE`，并打印实际资源布局。
 - 目标是标准 OPD。
 - 使用 ThinkingMachines 风格：
   - `distillation.distillation_loss.loss_mode=k1`
@@ -146,7 +148,7 @@ gt2048: 0
 - 不使用 DAPO reward manager。
 - 不混入 math correctness reward。
 - smoke 默认使用 `max_prompt_length=2048`、`max_response_length=2047`，再为 teacher next-token logprob 预留 1 token，使 vLLM `max_model_len=4096`，匹配当前 JustRL-Nemotron teacher 的 `max_position_embeddings=4096`。
-- student rollout 与 FSDP actor 同卡 colocate，smoke 默认 `actor_rollout_ref.rollout.gpu_memory_utilization=0.45`；teacher 单独一张卡，默认仍为 `0.55`。
+- student rollout 与 FSDP actor 同卡 colocate；teacher 使用 `distillation.n_gpus_per_node` 指定的独立资源池。三卡时当前建议 `STUDENT_WORLD_SIZE=2`、`TEACHER_WORLD_SIZE=1`。
 - async agent loop 默认 worker 数固定为 8，但当前 smoke `train_batch_size=4`；脚本将 `actor_rollout_ref.rollout.agent.num_workers` 对齐到 `TRAIN_PROMPT_BSZ`，避免 `DataProto.chunk` 非整除。
 - 对达到长度上限且无 EOS 的样本，计划用 sample-level loss mask 处理。
 
